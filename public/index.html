@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pantry Ledger — Central Grocery List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Utility Bar -->
+    <header class="topbar reveal reveal-delay-1">
+      <div class="brand-meta">Central Household Ledger &middot; 4h Auto-Clear</div>
+      <div class="topbar-actions">
+        <div class="user-switcher">
+          <label for="userSelect">Adding as</label>
+          <select id="userSelect" class="user-select" aria-label="Select active user"></select>
+        </div>
+        <button id="openSiriBtn" type="button" class="text-btn">Siri &amp; API Guide</button>
+      </div>
+    </header>
+
+    <!-- Editorial Masthead & Live Tabular Metrics -->
+    <section class="masthead reveal reveal-delay-2">
+      <div>
+        <h1>Shopping List</h1>
+        <p class="masthead-sub">
+          One shared household list. Check off items as you shop; completed entries clear automatically after four hours.
+        </p>
+      </div>
+      <div class="metrics-strip" aria-live="polite">
+        <div class="metric">
+          <span id="metricToBuy" class="metric-value accent">0</span>
+          <span class="metric-label">To Buy</span>
+        </div>
+        <div class="metric">
+          <span id="metricShopped" class="metric-value">0</span>
+          <span class="metric-label">Shopped</span>
+        </div>
+        <div class="metric">
+          <span id="metricTotal" class="metric-value">0</span>
+          <span class="metric-label">Total</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add Item Bar -->
+    <section class="reveal reveal-delay-3">
+      <form id="addForm" class="add-form" autocomplete="off">
+        <input
+          id="itemNameInput"
+          type="text"
+          class="add-input"
+          placeholder="Add an item (e.g., Honeycrisp Apples, Oat Milk)..."
+          maxlength="80"
+          required
+          aria-label="Grocery item name"
+        />
+        <input
+          id="itemQtyInput"
+          type="text"
+          class="add-input"
+          placeholder="Qty (opt.)"
+          maxlength="30"
+          aria-label="Quantity"
+        />
+        <button id="addBtn" type="submit" class="add-btn">Add Item</button>
+      </form>
+      <div id="feedbackBanner" class="feedback-banner" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Central Grocery Ledger -->
+    <main class="ledger-section reveal reveal-delay-4">
+      <div class="section-header">
+        <h2 class="section-title">Items to Pick Up</h2>
+        <span id="activeSectionCount" class="section-count">0 items</span>
+      </div>
+      <ul id="activeList" class="ledger-list"></ul>
+
+      <div class="section-header" style="margin-top: 2.5rem;">
+        <h2 class="section-title">Shopped &middot; Clearing in 4 Hours</h2>
+        <span id="shoppedSectionCount" class="section-count">0 items</span>
+      </div>
+      <ul id="shoppedList" class="ledger-list"></ul>
+    </main>
+
+    <footer class="ledger-footer reveal reveal-delay-4">
+      <span>Secured API: GET /api/getAllItems &middot; POST /api/addItem</span>
+      <span>Siri &amp; Apple Shortcuts compatible via X-API-Key</span>
+    </footer>
+  </div>
+
+  <!-- Siri & API Guide Modal -->
+  <div id="siriModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="siriModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="siriModalTitle">Siri &amp; Apple Shortcuts Guide</h2>
+          <div class="brand-meta" style="margin-top: 0.25rem;">Secured API Endpoints &amp; Household Keys</div>
+        </div>
+        <button id="closeSiriBtn" type="button" class="text-btn">Close</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Every API endpoint requires an API key passed in the <code>X-API-Key</code> header (or <code>Authorization: Bearer &lt;key&gt;</code>).
+          When you use a personal user key, items added through Siri are automatically attributed to that person on the central list.
+        </p>
+
+        <h3>Active User API Key</h3>
+        <div id="activeKeyRow" class="key-row">
+          <span id="activeKeyValue" class="key-value">Loading...</span>
+          <button id="copyKeyBtn" type="button" class="text-btn">Copy</button>
+        </div>
+
+        <h3>Add Household Member</h3>
+        <form id="addUserForm" class="add-user-inline">
+          <input id="newUserNameInput" type="text" placeholder="Member name (e.g., Alex)" maxlength="30" required />
+          <button type="submit" class="add-btn" style="padding: 0.45rem 1rem;">Add</button>
+        </form>
+
+        <h3>1. Add Item via Siri Shortcut</h3>
+        <p>In Apple <strong>Shortcuts</strong>, create a new Shortcut named <em>“Add to Grocery List”</em>:</p>
+        <ol>
+          <li>Add action: <strong>Ask for Input</strong> (Type: Text, Prompt: “What should I add?”).</li>
+          <li>Add action: <strong>Get Contents of URL</strong> using the endpoint below:</li>
+        </ol>
+        <div id="curlAddBlock" class="code-block"></div>
+        <p style="margin-top: 0.5rem;">
+          In Shortcuts, set Method to <strong>POST</strong>, add Header <code>X-API-Key</code> with your key above,
+          and set Request Body to <strong>JSON</strong> with <code>name</code> set to <em>Provided Input</em>.
+        </p>
+        <ol start="3">
+          <li>Add action: <strong>Get Dictionary Value</strong> for key <code>message</code>.</li>
+          <li>Add action: <strong>Speak Text</strong> with that value (Siri will say <em>“added”</em> or <em>“already exists”</em>).</li>
+        </ol>
+
+        <h3>2. Read All Items via Siri Shortcut</h3>
+        <div id="curlGetBlock" class="code-block"></div>
+        <p style="margin-top: 0.5rem;">
+          Full instructions are also saved in the repository at <code>SIRI_SHORTCUTS_GUIDE.md</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
